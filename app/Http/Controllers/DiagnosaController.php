@@ -18,38 +18,19 @@ class DiagnosaController extends Controller
 
     public function index()
     {
-        $gejala = Gejala::all();
-
+        $gejala = \App\Models\Gejala::orderBy('kode')->get();
         return view('admin.diagnosa', compact('gejala'));
     }
 
     public function tingkat_keyakinan($keyakinan)
     {
         switch ($keyakinan) {
-            case -0.8:
-                return 'Hampir pasti tidak';
-                break;
-            case -1:
-                return 'Pasti tidak';
-                break;
-            case -0.6:
-                return 'Kemungkinan besar tidak';
-                break;
-            case -0.4:
-                return 'Mungkin tidak';
-                break;
-            case 0.4:
-                return 'Mungkin';
-                break;
-            case 0.6:
-                return 'Sangat Mungkin';
-                break;
-            case 0.8:
-                return 'Hampir pasti';
-                break;
             case 1:
-                return 'Pasti';
-                break;
+                return 'Ya';
+            case 0.6:
+                return 'Ragu ragu';
+            case 0:
+                return 'Tidak';
         }
     }
 
@@ -84,90 +65,82 @@ class DiagnosaController extends Controller
         $hasil_diagnosa = [];
         $cf_max = null;
         foreach($data_penyakit as $final) {
-            if(count($final) < 3) {
-                continue;
+            if(count($final) < 2) {
+                continue; // Minimal harus ada 1 gejala
             }
 
-            $cf1 = null;
-            $cf2 = null;
             $cf_combine = 0;
-            $hasil_cf = null;
+            $hasil_cf = 0;
+            
             foreach($final as $key => $value) {
                 if($key == 0) {
-                    continue;
+                    continue; // Skip data penyakit
                 }
 
+                $cf_current = $final[$key][2] * $final[$key][1]; // CF_Pakar * CF_User
+                
                 if($key == 1) {
-                    $cf1 = $final[$key][2] * $final[$key][1];
+                    // Gejala pertama
+                    $cf_combine = $cf_current;
                 } else {
-                    if($cf_combine != 0) {
-                        $cf1 = $cf_combine;
-                        $cf2 = $final[$key][2] * $final[$key][1];
-
-                        if($cf1 < 0 || $cf2 < 0) {
-                            $cf_combine = ($cf1 + $cf2) / (1 - min($cf1, $cf2));
-                        } else {
-                            $cf_combine = $cf1 + ($cf2 * (1 - $cf1));
-                        }
-
-                        $hasil_cf = $cf_combine;
+                    // Gejala berikutnya - gunakan rumus CFcombine
+                    if($cf_combine >= 0 && $cf_current >= 0) {
+                        $cf_combine = $cf_combine + ($cf_current * (1 - $cf_combine));
                     } else {
-                        $cf2 = $final[$key][2] * $final[$key][1];
-
-                        if($cf1 < 0 || $cf2 < 0) {
-                            $cf_combine = ($cf1 + $cf2) / (1 - min($cf1, $cf2));
-                        } else {
-                            $cf_combine = $cf1 + ($cf2 * (1 - $cf1));
-                        }
-
-                        $hasil_cf = $cf_combine;
+                        $cf_combine = ($cf_combine + $cf_current) / (1 - min(abs($cf_combine), abs($cf_current)));
                     }
-                    
                 }
-
-                if(count($final) - 1 == $key) {
-                    if($cf_max == null) {
-                        $cf_max = [$hasil_cf, "{$final[0]->nama} ({$final[0]->kode})"];
-                    } else {
-                        $cf_max = ($hasil_cf > $cf_max[0]) 
-                            ? [$hasil_cf, "{$final[0]->nama} ({$final[0]->kode})"] 
-                            : $cf_max;
-                    }
-
-                    $hasil_diagnosa[$final[0]->id]['hasil_cf'] = $hasil_cf;
-
-                    $cf1 = null;
-                    $cf2 = null;
-                    $cf_combine = 0;
-                    $hasil_cf = null;
-                }
-
-
-
-                if(empty($hasil_diagnosa[$final[0]->id])) {
-                    $hasil_diagnosa[$final[0]->id] = [
-                        'nama_penyakit' => $final[0]->nama,
-                        'kode_penyakit' => $final[0]->kode,
-                        'gejala' => [
-                            [
-                                'nama' => $final[$key][0]->nama,
-                                'kode' => $final[$key][0]->kode,
-                                'cf_user' => $final[$key][1],
-                                'cf_role' => $final[$key][2],
-                                'hasil_perkalian' => $final[$key][2] * $final[$key][1]
-                            ]
-                        ]
-                    ];
-                } else {                        
-                    array_push($hasil_diagnosa[$final[0]->id]['gejala'], [
-                        'nama' => $final[$key][0]->nama,
-                        'kode' => $final[$key][0]->kode,
-                        'cf_user' => $final[$key][1],
-                        'cf_role' => $final[$key][2],
-                        'hasil_perkalian' => $final[$key][2] * $final[$key][1]
-                    ]);
-                }
+                
+                $hasil_cf = $cf_combine;
             }
+
+            // Simpan hasil CF untuk penyakit ini
+            if($cf_max == null) {
+                $cf_max = [$hasil_cf, "{$final[0]->nama} ({$final[0]->kode})"];
+            } else {
+                $cf_max = ($hasil_cf > $cf_max[0]) 
+                    ? [$hasil_cf, "{$final[0]->nama} ({$final[0]->kode})"] 
+                    : $cf_max;
+            }
+
+            $hasil_diagnosa[$final[0]->id]['hasil_cf'] = $hasil_cf;
+
+            // Simpan detail gejala untuk penyakit ini
+            if(empty($hasil_diagnosa[$final[0]->id])) {
+                $hasil_diagnosa[$final[0]->id] = [
+                    'nama_penyakit' => $final[0]->nama,
+                    'kode_penyakit' => $final[0]->kode,
+                    'gejala' => []
+                ];
+            }
+            
+            // Debug: tampilkan urutan dan nilai CF yang diproses
+            $debug_gejala = [];
+            foreach($final as $key => $value) {
+                if($key == 0) continue;
+                $debug_gejala[] = [
+                    'nama_gejala' => $final[$key][0]->nama,
+                    'kode_gejala' => $final[$key][0]->kode,
+                    'cf_user' => $final[$key][1],
+                    'cf_pakar' => $final[$key][2],
+                    'hasil_perkalian' => $final[$key][2] * $final[$key][1]
+                ];
+                if (!isset($hasil_diagnosa[$final[0]->id]['nama_penyakit'])) {
+                    $hasil_diagnosa[$final[0]->id]['nama_penyakit'] = $final[0]->nama;
+                    $hasil_diagnosa[$final[0]->id]['kode_penyakit'] = $final[0]->kode;
+                }
+                if (!isset($hasil_diagnosa[$final[0]->id]['gejala']) || !is_array($hasil_diagnosa[$final[0]->id]['gejala'])) {
+                    $hasil_diagnosa[$final[0]->id]['gejala'] = [];
+                }
+                array_push($hasil_diagnosa[$final[0]->id]['gejala'], [
+                    'nama' => $final[$key][0]->nama,
+                    'kode' => $final[$key][0]->kode,
+                    'cf_user' => $final[$key][1],
+                    'cf_role' => $final[$key][2],
+                    'hasil_perkalian' => $final[$key][2] * $final[$key][1]
+                ]);
+            }
+            \Log::info('Diagnosa Debug - Penyakit: ' . $final[0]->nama . ' (' . $final[0]->kode . ')', $debug_gejala);
         }
 
         return [

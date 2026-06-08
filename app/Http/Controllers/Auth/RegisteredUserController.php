@@ -9,6 +9,7 @@ use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Spatie\Permission\Models\Role;
 
 class RegisteredUserController extends Controller
 {
@@ -38,18 +39,31 @@ class RegisteredUserController extends Controller
             'password' => 'required|string|confirmed|min:8',
         ]);
 
-        $user = User::create([
-            'name' => $request->name,
-            'username' => $request->username,
-            'password' => Hash::make($request->password),
-        ]);
+        try {
+            $user = User::create([
+                'name' => $request->name,
+                'username' => $request->username,
+                'password' => Hash::make($request->password),
+            ]);
 
-        $user->assignRole(2);
+            // Assign Pengguna role by name instead of hard-coded ID
+            $penggunaRole = Role::where('name', 'Pengguna')->first();
+            if ($penggunaRole) {
+                $user->assignRole($penggunaRole);
+            } else {
+                // If Pengguna role doesn't exist, create it
+                $penggunaRole = Role::create(['name' => 'Pengguna']);
+                $user->assignRole($penggunaRole);
+            }
 
-        event(new Registered($user));
+            event(new Registered($user));
 
-        Auth::login($user);
+            Auth::login($user);
 
-        return redirect(RouteServiceProvider::DIAGNOSA);
+            return redirect(RouteServiceProvider::DIAGNOSA);
+        } catch (\Exception $e) {
+            \Log::error('Registration error: ' . $e->getMessage());
+            return back()->withInput()->withErrors(['error' => 'Terjadi kesalahan saat registrasi. Silakan coba lagi.']);
+        }
     }
 }

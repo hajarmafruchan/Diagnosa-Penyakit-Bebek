@@ -19,6 +19,7 @@ class RouteServiceProvider extends ServiceProvider
      */
     public const HOME = '/panel/dashboard';
     public const DIAGNOSA = '/panel/diagnosa';
+    public const USER_DASHBOARD = '/user/dashboard';
 
     /**
      * The controller namespace for the application.

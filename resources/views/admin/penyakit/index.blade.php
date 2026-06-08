@@ -28,10 +28,7 @@
 							<div>
 								<button class="btn btn-primary btn-sm edit" data-id="{{ $row->id }}"><i class="fas fa-edit"></i></button>
 							</div>
-							<form action="{{ route('admin.penyakit.destroy', $row->id) }}" method="post">
-								@csrf
-								<button type="submit" class="btn btn-danger btn-sm ml-1 delete"><i class="fas fa-trash"></i></button>
-							</form>
+							{{-- Button hapus dihilangkan --}}
 						</div>
 					</td>
 				</tr>

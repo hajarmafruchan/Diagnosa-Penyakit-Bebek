@@ -68,5 +68,7 @@ class Kernel extends HttpKernel
         'role_or_permission' => \Spatie\Permission\Middlewares\RoleOrPermissionMiddleware::class,
         // https protocol
         'https' => \App\Http\Middleware\HttpsProtocol::class,
+        // user middleware
+        'user' => \App\Http\Middleware\RedirectIfNotUser::class,
     ];
 }

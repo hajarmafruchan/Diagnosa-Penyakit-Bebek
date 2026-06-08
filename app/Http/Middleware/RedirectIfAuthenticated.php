@@ -23,11 +23,25 @@ class RedirectIfAuthenticated
 
         foreach ($guards as $guard) {
             if (Auth::guard($guard)->check()) {
-                if(!auth()->user()->hasRole('Admin')) {
-                    return redirect(RouteServiceProvider::DIAGNOSA);
+                try {
+                    $user = Auth::guard($guard)->user();
+                    
+                    // Check if user has any roles
+                    if (!$user->hasAnyRole(['Admin', 'Pengguna'])) {
+                        // Assign default role if user has no roles
+                        $user->assignRole('Pengguna');
+                    }
+                    
+                    if ($user->hasRole('Admin')) {
+                        return redirect(RouteServiceProvider::HOME);
+                    } else {
+                        return redirect(RouteServiceProvider::USER_DASHBOARD);
+                    }
+                } catch (\Exception $e) {
+                    \Log::error('RedirectIfAuthenticated error: ' . $e->getMessage());
+                    // Default redirect to user dashboard on error
+                    return redirect(RouteServiceProvider::USER_DASHBOARD);
                 }
-
-                return redirect(RouteServiceProvider::HOME);
             }
         }
 

@@ -62,4 +62,8 @@ class GejalaController extends Controller
         $gejala->delete();
         return back()->with('success', 'Data gejala berhasil dihapus');
     }
+
+    public function petunjuk(){
+        return view('admin.gejala.petunjuk');
+    }
 }

@@ -8,10 +8,43 @@ use App\Http\Controllers\{
 	PenyakitController,
 	GejalaController,
 	RuleController,
-	UserController
+	UserController,
+	UserDashboardController
 };
 
 Route::redirect('/', '/login');
+
+// Test route for debugging
+Route::get('/test-user', function() {
+    $user = auth()->user();
+    return response()->json([
+        'user' => $user ? $user->toArray() : null,
+        'is_admin' => $user ? $user->getIsAdminAttribute() : null,
+        'auth_check' => auth()->check(),
+        'user_id' => $user ? $user->id : null
+    ]);
+})->middleware('auth');
+
+// Simple test route
+Route::get('/test-simple', function() {
+    return 'User dashboard test - OK';
+})->middleware(['auth', 'user']);
+
+// User routes
+Route::group([
+	'middleware' => ['auth', 'user'],
+	'prefix' => 'user',
+	'as' => 'user.'
+], function(){
+	Route::get('/dashboard', [UserDashboardController::class, 'index'])->name('dashboard');
+	Route::get('/history', [UserDashboardController::class, 'history'])->name('history');
+	Route::get('/profile', [UserDashboardController::class, 'profile'])->name('profile');
+	Route::post('/profile', [UserDashboardController::class, 'updateProfile'])->name('profile.update');
+	
+	// User can also access diagnosis
+	Route::get('/diagnosa', [DiagnosaController::class, 'index'])->name('diagnosa');
+	Route::post('/diagnosa', [DiagnosaController::class, 'diagnosa'])->name('diagnosa');
+});
 
 Route::group([
 	'middleware' => 'auth',
@@ -52,6 +85,7 @@ Route::group([
 	Route::get('/gejala/json', [GejalaController::class, 'json'])->name('gejala.json');
 	Route::post('/gejala/update', [GejalaController::class, 'update'])->name('gejala.update');
 	Route::post('/gejala/{gejala}/destroy', [GejalaController::class, 'destroy'])->name('gejala.destroy');
+	Route::get('/gejala/petunjuk', [GejalaController::class, 'petunjuk'])->name('gejala.petunjuk');
 
 	// menu rules
 	Route::get('/rules/{id}', [RuleController::class, 'index'])->name('rules');

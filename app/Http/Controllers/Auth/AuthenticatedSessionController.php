@@ -28,15 +28,15 @@ class AuthenticatedSessionController extends Controller
      */
     public function store(LoginRequest $request)
     {
-        $request->authenticate();
-
-        $request->session()->regenerate();
-
-        if(!auth()->user()->getIsAdminAttribute()) {
-            return redirect()->intended(RouteServiceProvider::DIAGNOSA);
+        try {
+            $request->authenticate();
+            $request->session()->regenerate();
+            // Redirect SEMUA user ke /panel/dashboard
+            return redirect()->intended(RouteServiceProvider::HOME);
+        } catch (\Exception $e) {
+            \Log::error('Login error: ' . $e->getMessage());
+            return back()->withInput()->withErrors(['username' => 'Maaf, terjadi kesalahan saat proses login. Silakan periksa kembali username dan password Anda, lalu coba lagi.']);
         }
-
-        return redirect()->intended(RouteServiceProvider::HOME);
     }
 
     /**
@@ -47,12 +47,14 @@ class AuthenticatedSessionController extends Controller
      */
     public function destroy(Request $request)
     {
-        Auth::guard('web')->logout();
-
-        $request->session()->invalidate();
-
-        $request->session()->regenerateToken();
-
-        return redirect('/');
+        try {
+            Auth::guard('web')->logout();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+            return redirect('/');
+        } catch (\Exception $e) {
+            \Log::error('Logout error: ' . $e->getMessage());
+            return redirect('/');
+        }
     }
 }

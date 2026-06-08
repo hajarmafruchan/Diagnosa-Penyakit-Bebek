@@ -10,7 +10,19 @@
 	@endif
 	<x-card>
 		<div class="row">
-			<div class="col-md-8">
+		<div class="col-md-4">
+		<h6 class="m-0 font-weight-bold text-success center" style="text-align: center">Penyakit</h6>
+		<br>
+				<div class="list-group">
+					@foreach($penyakit as $row)
+					<a href="{{ route('admin.rules', $row->id) }}" class="list-group-item list-group-item-action {{ ($data_penyakit->nama == $row->nama) ? 'active' : '' }}">
+					{{ $row->nama }}
+					</a>
+					@endforeach
+				</div>
+				
+		</div>
+		<div class="col-md-8">
 					<form action="{{ route('admin.rules.update', $data_penyakit->id) }}" method="POST" id="update_rules">
 						@csrf
 				<div class="table-responsive">
@@ -31,7 +43,7 @@
 								<td>{{ $rows }}</td>
 								<td>{{ $row->nama }}</td>
 								<td>
-									<input type="number" step="0.2" class="form-control form-control-sm" value="{{ $row->pivot->value_cf }}" name="gejala-{{ $row->id }}">
+									<input type="number" step="0.1" class="form-control form-control-sm" value="{{ $row->pivot->value_cf }}" name="gejala-{{ $row->id }}">
 								</td>
 								<td>
 									<div class="custom-control custom-switch">
@@ -66,20 +78,17 @@
 				</div>
 					</form>
 			</div>
-
-			<div class="col-md-4">
-				<div class="list-group">
-					@foreach($penyakit as $row)
-					<a href="{{ route('admin.rules', $row->id) }}" class="list-group-item list-group-item-action {{ ($data_penyakit->nama == $row->nama) ? 'active' : '' }}">
-					{{ $row->nama }}
-					</a>
-					@endforeach
-				</div>
-				<div class="mt-3">
+			
+			
+		</div>
+		<br>
+		<div class="row">
+		<div class="col-md-5"></div>
+			<div class="col-md-2">
 					<button class="btn-primary btn save">Simpan</button>
 					<a href="" class="btn-warning btn">Reset</a> 
-				</div>
 			</div>
+			<div class="col-md-5"></div>
 		</div>
 	</x-card>
 

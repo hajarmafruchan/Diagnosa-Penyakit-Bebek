@@ -30,8 +30,8 @@
 		
 		@foreach(unserialize($riwayat->hasil_diagnosa) as $diagnosa)
 		<div class="card card-body p-0 mt-5 border" style="box-shadow: none !important;">
-			<div class="card-header bg-primary text-white p-2">
-				<h6 class="font-weight-bold">Tabel perhitungan penyakit: {{ $diagnosa['nama_penyakit'] }} ({{ $diagnosa['kode_penyakit'] }})</h6>
+			<div class="card-header bg-primary p-2">
+				<h6 class="font-weight-bold">{{ $diagnosa['nama_penyakit'] }} ({{ $diagnosa['kode_penyakit'] }})</h6>
 			</div>
 			<table class="table table-hover">
 				<thead class="thead-light">
@@ -62,9 +62,9 @@
 		</div>
 		@endforeach
 		<div class="mt-5">
-			<div class="alert alert-success">
+			<div class="alert alert-success text-dark">
 				<h5 class="font-weight-bold">Kesimpulan</h5>
-				<p>Berdasarkan dari gejala yang kamu pilih atau alami juga berdasarkan Role/Basis aturan yang sudah ditentukan oleh seorang pakar penyakit maka perhitungan Algoritma Certainty Factor mengambil nilai CF yang paling pinggi yakni <b>{{ number_format(unserialize($riwayat->cf_max)[0], 3) }} ({{ number_format(unserialize($riwayat->cf_max)[0], 3) * 100 }}%)</b> yaitu <b>{{ unserialize($riwayat->cf_max)[1] }}</b></p>
+				<p>Hasil Diagnosa dari gejala yang diinputkan pengguna menunjukkan presentase diagnosa tertinggi sebesar <b>{{ number_format(unserialize($riwayat->cf_max)[0], 3) }} ({{ number_format(unserialize($riwayat->cf_max)[0], 3) * 100 }}%)</b> yaitu <b>{{ unserialize($riwayat->cf_max)[1] }}</b></p>
 			</div>
 			<div class="mt-3 text-center">
 				<a href="{{ asset("storage/downloads/$riwayat->file_pdf") }}" target="_blank" class="btn btn-primary mr-1"><i class="fas fa-print mr-1"></i> Print</a>

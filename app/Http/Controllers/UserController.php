@@ -58,7 +58,7 @@ class UserController extends Controller
     {
         $this->validate($request, [
             'name' => 'required',
-            'email' => 'required|email',
+            // 'email' => 'required|email',
             'password' => 'same:confirm-password',
             'roles' => 'required'
         ]);
